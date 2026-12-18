@@ -1,11 +1,14 @@
 # OpenCode port and wake-ups
 
-- Version: 1.0
+- Version: 1.1
 - Status: Stable
 - Owner: pstack-opencode
 - Last updated: 2026-12-18
 
 ## Build and sync
+
+GitHub Actions MUST schedule upstream sync every 12 hours at 06:00 and
+18:00 UTC daily. Maintainers MUST also be able to trigger a sync manually.
 
 `bun run dist` MUST derive the package from the sources in `upstream.json`,
 the ordered port rules, pinned replacements and local additions. The manifest

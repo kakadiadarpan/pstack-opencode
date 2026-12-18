@@ -78,7 +78,7 @@ bun test && bun run typecheck
 
 Commit `vendor/`, `dist/`, and `upstream.json` together.
 
-The weekly sync opens a PR only after the build, typecheck, and tests pass.
+The sync runs every 12 hours at 06:00 and 18:00 UTC. It opens a PR only after the build, typecheck, and tests pass.
 If the build fails, use the commands above to reproduce it and reconcile the reported rules and overrides.
 
 ## Credits
