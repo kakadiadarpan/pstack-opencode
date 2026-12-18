@@ -1,6 +1,6 @@
 # OpenCode port and wake-ups
 
-- Version: 1.1
+- Version: 1.2
 - Status: Stable
 - Owner: pstack-opencode
 - Last updated: 2026-12-18
@@ -22,8 +22,10 @@ type Manifest = {
 }
 ```
 
-The build MUST reject stale rules, unreviewed overrides, unsupported host
-instructions and broken local links before replacing `dist/`. Sync MUST
+Sync MUST include the guide images from the pinned revision. The build MUST
+copy them unchanged to `dist/docs/guide/images/`. It MUST reject stale rules,
+unreviewed overrides, unsupported host instructions and broken local Markdown
+links, including inline image links, before replacing `dist/`. Sync MUST
 propagate build failure and MUST NOT publish a partial update. CI MUST detect
 missing, modified and newly generated files.
 

@@ -11,7 +11,6 @@
         ".cursor-plugin/",
         ".gitignore",
         "assets/",
-        "docs/guide/images/",
         "skills/statechart/scripts/test/"
       ]
     },
