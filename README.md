@@ -32,7 +32,7 @@ Upstream pstack leans on Cursor features. The plugin maps each one onto OpenCode
 | `agent-transcripts/` | A `transcripts` tool that exports sessions as JSONL in Cursor's layout. |
 | `/poteto-mode`, `/how`, and other slash skills | One slash command per skill. `@skill-id` also works. |
 | Cloud subagents | A git worktree per worker, created with `worktree_create`. |
-| A Project's coordinator chat, tracker, and store | A long-lived coordinator session. Playbook state goes in a per-project pstack store under `~/.local/share/opencode/pstack/store/`, and the plugin names its path in every request. |
+| Worker instructions and project state | The plugin supplies the absolute path to `worker.md` for each kickoff and a per-project store under `~/.local/share/opencode/pstack/store/`. |
 | `cursor-team-kit`'s `deslop`, `control-cli`, `control-ui` | Bundled. |
 | Cursor's built-in `create-skill` | A bundled `create-skill` skill written for OpenCode. |
 
@@ -53,8 +53,7 @@ Plugin options go in the object form of the plugin entry:
 - The benny automation pack is ported, but OpenCode has no hosted automations. You host the Slack trigger that runs `opencode run`. See [`dist/automations/benny`](dist/automations/benny/README.md).
 - `make-bot-ui` is dropped. It drives Cursor's Grok Bot routines, which have no OpenCode equivalent.
 - Upstream's Claude Code adapter (`docs/harness/claude-code.md`) is not shipped. The plugin and `port/rules.ts` do its job for OpenCode.
-- `statechart` ships without `scripts/test/`, upstream's development suite for the chart compiler.
-- OpenCode has no PR or CI event subscriptions, so an Orchestrate coordinator learns of progress from its subagents' completion notices and live `gh` checks.
+- For `/statechart` in a package install, use Bun 1.1.5+ or Deno 2+. Node refuses to run TypeScript under `node_modules`. The package excludes upstream's `scripts/test/` suite.
 - A skill you already have with the same ID (for example your own `unslop`) takes precedence over the bundled one.
 - `worktree-audit.sh` still looks for Cursor transcripts when it reports the newest chat that touched a worktree, so that column stays empty.
 
@@ -78,6 +77,9 @@ bun test && bun run typecheck
 ```
 
 Commit `vendor/`, `dist/`, and `upstream.json` together.
+
+The weekly sync opens a PR only after the build, typecheck, and tests pass.
+If the build fails, use the commands above to reproduce it and reconcile the reported rules and overrides.
 
 ## Credits
 

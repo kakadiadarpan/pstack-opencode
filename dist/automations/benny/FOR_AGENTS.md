@@ -29,7 +29,7 @@ i want two headless OpenCode runs that work together in one slack issue channel.
 - i treat utility and debug bots as evidence, not delegation or fix ownership.
 - i allow subagents to help, but they cannot post to slack or receive slack credentials.
 - i want this entire pack committed at `.opencode/automations/benny/` in the target repository. its `SKILL.md` files are direct automation instructions, not registered plugin skills.
-- i want pstack enabled through the target repository's committed `.opencode/opencode.jsonc` only for shared dependencies such as `how`, `why`, `tdd`, `unslop`, and the required principle skills.
+- i want pstack enabled through the target repository's committed `.opencode/opencode.jsonc` only for shared dependencies such as `why`, `tdd`, `unslop`, and the required principle skills.
 - i want each triggered prompt to read its committed operational file directly. i do not want plugin cache paths, copied excerpts, or slash-skill discovery.
 - i keep user-owned configuration, feature maps, routing maps, and secrets outside `.opencode/automations/benny/` so pack refreshes cannot overwrite them.
 - i want both automations to fail closed when channel coordinates, tracker access, the control adapter, or the feature map are missing or uncertain.
@@ -74,7 +74,7 @@ i want you to merge this entry into the target repository's `.opencode/opencode.
 
 preserve every unrelated setting and plugin. preserve comments and valid jsonc syntax.
 
-i want verification from a fresh `opencode run` rooted in the target repository. confirm that pstack's `how`, `why`, `tdd`, `unslop`, and the principle skills used by benny resolve in project scope. do not count skills loaded from the current session or a user-scoped install.
+i want verification from a fresh `opencode run` rooted in the target repository. confirm that pstack's `why`, `tdd`, `unslop`, and the principle skills used by benny resolve in project scope. do not count skills loaded from the current session or a user-scoped install.
 
 if any shared dependency does not resolve, stop and explain what failed. do not register `.opencode/automations/benny/skills/` as a skill source or expect its files to appear in the skill list.
 

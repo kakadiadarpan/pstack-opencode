@@ -2,11 +2,8 @@ import { existsSync, readFileSync, statSync } from "node:fs"
 import { homedir } from "node:os"
 import { join } from "node:path"
 
-const configHome = process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config")
-export const globalSheetPath = join(configHome, "opencode", "pstack", "models.md")
 const aliases = ["code-default", "judgment-default"] as const
 
-// Upstream's role table (setup-pstack step 5), with Cursor slugs replaced by the two aliases.
 const defaults: [role: string, value: string][] = [
   ["feature, refactoring", "code-default"],
   ["bug-fix", "code-default"],
@@ -14,16 +11,10 @@ const defaults: [role: string, value: string][] = [
   ["hillclimb", "code-default"],
   ["judgment and prose", "judgment-default"],
   ["hardest tasks", "judgment-default"],
-  ["how explorer", "code-default"],
   ["how explainer", "judgment-default"],
-  ["why investigators", "code-default"],
-  ["why synthesizer", "judgment-default"],
-  ["reflect tooling", "code-default"],
-  ["reflect judgment, divergent, synthesizer", "judgment-default"],
   ["arena runners", "judgment-default, code-default"],
   ["arena cross-judge pool", "judgment-default, code-default"],
   ["swarm workers", "code-default"],
-  ["architect runners", "judgment-default, code-default"],
   ["interrogate reviewers", "judgment-default, code-default"],
 ]
 
@@ -54,6 +45,8 @@ function load(path: string) {
 
 // Project lines replace global lines role by role.
 export function renderSheet(projectDir: string | undefined) {
+  const configHome = process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config")
+  const globalSheetPath = join(configHome, "opencode", "pstack", "models.md")
   const global = load(globalSheetPath)
   const projectPath = projectDir ? join(projectDir, ".opencode", "pstack", "models.md") : undefined
   const project = projectPath ? load(projectPath) : undefined

@@ -14,6 +14,11 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run dist
       - name: dist matches vendor + port
-        run: git diff --exit-code -- dist
+        run: |
+          changes=$(git status --porcelain --untracked-files=all -- dist)
+          if [ -n "$changes" ]; then
+            echo "$changes"
+            exit 1
+          fi
       - run: bun run typecheck
       - run: bun test

@@ -22,9 +22,9 @@ Run:
 
 [`/setup-pstack`](../../skills/setup-pstack/SKILL.md) lists the models you have access to with the `models` tool, asks for a reasoning budget, shows you each role (code delegates, judgment, the review panels), and asks what you want. Answer the questions. It writes `~/.config/opencode/pstack/models.md`, the model sheet the plugin injects into every request. It also raises `experimental.subagent_depth` to 3 so pstack's subagents can spawn their own.
 
-A model ref is `provider/model#variant`, such as `vercel/anthropic/claude-opus-5.5#xhigh`. The variant is the reasoning level. The defaults run at `xhigh`, the same as the `large` budget. `unlimited` lifts each model to its highest variant, up to `max`. `medium` and `small` lower the reasoning and spend fewer tokens.
+A model ref is `provider/model#variant`, such as `vercel/anthropic/claude-opus-5.5#xhigh`. The variant is the reasoning level. The defaults are the same as the `large` budget: `code-default` and `judgment-default` run at `xhigh` reasoning, and every other role points at one of them. No role runs above `xhigh`. `medium` lowers the variants one step and `small` lowers them two, and both spend fewer tokens.
 
-You only override what you care about. Every role points at `code-default` or `judgment-default`, so changing those two lines moves every role at once. To restore a role's default, delete its line. A project can override single lines in `.opencode/pstack/models.md`.
+You only override what you care about. Every role points at `code-default` or `judgment-default`, so changing those two lines moves every role at once. To restore a role's default, delete its line. A rerun of `/setup-pstack` keeps any role whose model differs from the default and rewrites the rest. A project can override single lines in `.opencode/pstack/models.md`.
 
 Set a role to `inherit-parent` or `auto` and pstack omits the subagent `model` field, so the subagent inherits your session's model. Both values mean the same thing. For a panel role the value is a list, and one subagent runs per entry, so the list length sets the panel size. Setup also configures `swarm workers`, the default model for every `/swarm` worker unless a race names a model for each arm.
 
@@ -59,7 +59,7 @@ Pick something real but small, and describe it the way you'd describe it to a co
 /poteto-mode add a --json flag to this command. text output stays byte-identical. verify both.
 ```
 
-Watch the todo list. Its first items are the matched playbook's steps copied in, the Feature playbook for this prompt. If `/poteto-mode` skips a step, the step stays in the list with `skip: <reason>`, so you can see what it chose not to do.
+Watch the todo list. Its first items are the matched playbook's steps copied in, the Feature playbook for this prompt.
 
 From here you can type normal follow-ups. To keep poteto mode on for the whole session, switch to the **Poteto** agent with `Tab`. It keeps the skill in context on every turn and stays out of casual turns. To make it your default, set `"default_agent": "poteto"` in `~/.config/opencode/opencode.jsonc`. `/poteto-mode` alone loads the skill for one task, and it fades as the session moves on.
 

@@ -1,5 +1,5 @@
 {
-  "upstream": "6b0300214a09fd6029cfb7077043125758cd1fd2",
+  "upstream": "7ec19946f5c1ff5b82155f0b52f60f3c57781abe",
   "skills": [
     {
       "id": "architect",
@@ -150,6 +150,13 @@
       "description": "Spawn Comment Sicko, fix accepted findings, and offer encodings for claimed constraints.",
       "autoinvoke": false,
       "file": "skills/no-comments/SKILL.md"
+    },
+    {
+      "id": "no-prose",
+      "name": "no-prose",
+      "description": "Audit unstructured agent-facing prose, replace enforceable rules with code, types, lints, and tests, and prune remaining text by blinded ablation. Use for /no-prose.",
+      "autoinvoke": false,
+      "file": "skills/no-prose/SKILL.md"
     },
     {
       "id": "poteto-help",
@@ -343,9 +350,16 @@
     {
       "id": "reflect",
       "name": "reflect",
-      "description": "Spawn three parallel review subagents over the active transcript, surface learnings, and route each to a concrete edit on an existing skill. Use when the user says reflect.",
+      "description": "Mine the active transcript for durable learnings and route each to a concrete edit on an existing skill. Use when the user says reflect.",
       "autoinvoke": false,
       "file": "skills/reflect/SKILL.md"
+    },
+    {
+      "id": "reframe",
+      "name": "reframe",
+      "description": "Teach the expert words for what the operator is building, borrow words from neighboring fields that solved the same problem, then rewrite their description with them. Use for /reframe.",
+      "autoinvoke": false,
+      "file": "skills/reframe/SKILL.md"
     },
     {
       "id": "setup-pstack",
@@ -370,7 +384,7 @@
     {
       "id": "statechart",
       "name": "statechart",
-      "description": "Check a TLA+ model of a system that moves between states, such as a product flow, a protocol, or a service, and draw it as a Mermaid statechart. The report gives the shortest path to each state that breaks a rule. Use for /statechart, or to show a bug as a path through states.",
+      "description": "Check a TLA+ model with TLC or a Lean 4 proof and draw it as Mermaid. Report shortest bug paths for TLA+, and plain-English lemma graphs, proof trees, gaps, failing steps, native code, and custom axioms for Lean 4. Use for /statechart.",
       "autoinvoke": false,
       "file": "skills/statechart/SKILL.md"
     },
@@ -419,7 +433,7 @@
     {
       "id": "why",
       "name": "why",
-      "description": "Use for 'why does X work this way', 'why we picked Y', design rationale, regressions, postmortems, or data-backed thresholds. Discovers available MCPs and queries each evidence category (source control, issue tracker, long-form docs, real-time chat, infrastructure observability, error tracking, product analytics warehouse) in parallel, then returns a cited read on decisions and tradeoffs. Use how for runtime behavior.",
+      "description": "Use for 'why does X work this way', 'why we picked Y', design rationale, regressions, postmortems, or data-backed thresholds. Returns a cited read on decisions and tradeoffs. Use how for runtime behavior.",
       "autoinvoke": false,
       "file": "skills/why/SKILL.md"
     }

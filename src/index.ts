@@ -1,7 +1,7 @@
 import { Agent, Plugin, Skill } from "@opencode/plugin"
 import { homedir } from "node:os"
-import { join } from "node:path"
-import { agentPrompt, body, distDir, manifest } from "./assets.ts"
+import { dirname, join } from "node:path"
+import { agentPrompt, body, distDir, manifest, potetoModeFile } from "./assets.ts"
 import { createLoops } from "./loop.ts"
 import { renderSheet } from "./sheet.ts"
 import { readTodos, renderTodos, todoTool } from "./todo.ts"
@@ -16,11 +16,12 @@ const dataHome = process.env.XDG_DATA_HOME ?? join(homedir(), ".local", "share")
 const runtime = (sessionID: string, store: string) =>
   [
     "pstack for OpenCode is installed. When a pstack skill runs, these host facts replace its Cursor defaults:",
-    '- Subagents use the `subagent` tool. `agent: "poteto-agent"` for playbook delegates. `agent: "general"` for full-tool helpers that need MCP (it cannot spawn or ask questions). `agent: "explore"` for read-only work (no edits, no MCP). `agent: "comment-sicko"` for /no-comments. `background: true` returns at once and you are notified when the child finishes.',
+    '- The `subagent` tool always runs in the background. Use `agent: "poteto-agent"` for playbook delegates, `general` for helpers that need MCP, `explore` for read-only work without MCP, and `comment-sicko` for /no-comments. Use `sessionID` to resume a child.',
+    `- Start each pstack worker prompt with "Read ${join(dirname(potetoModeFile), "worker.md")} before anything else." Give poteto-agent the skill path ${potetoModeFile}.`,
     "- A role's model from the pstack model sheet below counts as the user explicitly asking for that model, so pass it as the subagent `model`.",
-    "- The todo list is the `todo` tool. Wake-ups and `/loop` are the `loop` tool. Past sessions are the `transcripts` tool. Isolated checkouts come from the `worktree_create` tool.",
+    "- Use `todo` for the task list, `loop` for wake-ups and `transcripts` for past sessions. Use `execute` to call `tools.opencode.models` and `tools.opencode.worktree_create`.",
     `- This session's ID is ${sessionID}.`,
-    `- The pstack store for this project (where playbooks keep decision trails, plans, agent records, and orchestrate state) is ${store}.`,
+    `- The pstack store for this project's decision trails, plans and agent records is ${store}.`,
   ].join("\n")
 
 export default Plugin.define({
@@ -99,5 +100,6 @@ export default Plugin.define({
     })
 
     await loops.restore()
+    return loops.dispose
   },
 })

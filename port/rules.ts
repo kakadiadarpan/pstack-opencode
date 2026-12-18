@@ -12,6 +12,12 @@ export type Rule = {
 
 
 export const rules: Rule[] = [
+  {
+    files: /^skills\/statechart\/SKILL\.md$/,
+    find: "`scripts/statechart` runs `scripts/statechart.ts` with Node 22.18 to 22.x, Node 23.6 or later, Bun 1.1.5 or later, or Deno 2.0 or later. On native Windows, run `node --disable-warning=ExperimentalWarning <skill dir>/scripts/statechart.ts` with Node 22.18 to 22.x, or Node 23.6 or later.",
+    replace: "Run `scripts/statechart` with Bun 1.1.5+ or Deno 2+. On native Windows, run `bun <skill dir>/scripts/statechart.ts`. Outside `node_modules`, the launcher also supports Node 22.18 to 22.x or 23.6+.",
+    why: "Node cannot strip TypeScript in installed packages under node_modules",
+  },
   // ── Model sheet: ~/.cursor/rules/pstack-models.mdc → plugin-injected pstack model sheet ──────────
   {
     find: "No `~/.cursor/rules/pstack-models.mdc` means `/setup-pstack` hasn't run for this user, so every role uses its default model.",
@@ -22,11 +28,6 @@ export const rules: Rule[] = [
     find: /`~\/\.cursor\/rules\/pstack-models\.mdc`/g,
     replace: "the pstack model sheet",
     why: "the model sheet lives at ~/.config/opencode/pstack/models.md and the plugin injects it",
-  },
-  {
-    find: /the `(?:pstack-models\.mdc|\/setup-pstack)` rule/g,
-    replace: "the pstack model sheet",
-    why: "same sheet, different upstream phrasing",
   },
   {
     find: /If the rule or (that|the) line is missing/g,
@@ -41,31 +42,29 @@ export const rules: Rule[] = [
 
   // ── Default models: Cursor slugs → sheet aliases resolved by the plugin ───────────────────────────
   {
-    find: /`grok-4\.7-xhigh-fast`/g,
-    replace: "`code-default`",
-    count: 10,
-    why: "OpenCode model IDs depend on the user's providers; the sheet maps code-default to one",
+    find: "**Defaults for every `Task` call.** `run_in_background: true`, agent mode (readonly strips MCP), file pointers not inlined context, and an explicit model per role, Project workers included. `/setup-pstack` writes the pstack model sheet, whose per-role lines override the defaults below and the role models in the routed skills (`arena`, `swarm`, `interrogate`). A role with no line keeps its default. A line of `inherit-parent` or `auto` runs the role on the parent model, so omit `model` and spawn `generalPurpose`, because `poteto-agent` defaults to Opus 5.5. Each code playbook reads its own line (`feature, refactoring`, `bug-fix`, `perf-issue`, or `hillclimb`), prose and judgment read `judgment and prose`, and trivial mechanical edits read `swarm workers`. If the rule has no `# defaults: 3` line, an older setup wrote it. Keep honoring its lines, and tell the user once per session to rerun `/setup-pstack`.\n\n- Code, prose, and judgment: `claude-opus-5-5-xhigh-fast`.\n- Trivial mechanical edits: `claude-opus-5-5-high-fast`.\n- Diverse review and design panels: one runner each on `claude-fable-5-2-high`, `claude-opus-5-5-high-fast`, and `gemini-4-neon-xhigh`.\n\n**Fable 5.2 is an exception.** It runs outside a panel only when the user named it for this task or two Opus 5.5 xhigh runs of the same brief failed its check. Say which. Difficulty alone never qualifies.\n\n**Match the model to the job.** Start from the role's line or default, keep its family, and set the level the job needs. The `/setup-pstack` budget sets each role's starting level. Panel seats keep their listed level. Raise any other role one step, up to xhigh, for the hardest or subtlest work, lower it one step for judgment, and two or more steps for routine work. No role runs above xhigh. Opus 5.5 always runs its `-fast` slug. Verification always runs on the `swarm workers` model, `claude-opus-5-5-high-fast` by default. A Gemini seat runs at `gemini-4-neon-xhigh` unless its line names another level. If the Task tool rejects a slug, never pass it again. Fall back to the role's line or default, then the calling skill's fallback, then the closest valid slug of the same family, then omit `model`. Say so.",
+    replace: [
+      "**Defaults for every `subagent` call.** Calls run asynchronously. Pass file paths instead of copying context. Use `general` for helpers that need MCP and `explore` for read-only work without MCP. Use `sessionID` to resume a child.",
+      "The pstack model sheet from `/setup-pstack` overrides the defaults below. Its role choices count as explicit user requests. Pass the resolved `model` ref. For `inherit-parent` or `auto`, omit `model`.",
+      "- Code playbooks use their own line (`feature, refactoring`, `bug-fix`, `perf-issue`, or `hillclimb`), default `code-default`.\n- Prose and judgment use `judgment and prose`, default `judgment-default`. Honor a configured `hardest tasks` override for the hardest changes.\n- Trivial edits and verification use `swarm workers`, default `code-default`.\n- Panels run one agent per listed entry, by default `judgment-default` and `code-default`.",
+      "**Match the model to the job.** Keep the role's model family. Panel seats and verification keep their configured variants. For other roles raise the reasoning level one step for the hardest work, lower it one step for judgment and two or more for routine work. Never exceed `xhigh`. Use `tools.opencode.models` through `execute` to check supported `#variant` suffixes. Prefer the standard model unless CI is red or someone is blocked. Never retry a rejected ref. Try the configured ref, the skill's fallback, then the closest valid ref in the same family. If none works, omit `model`. Report the fallback.",
+    ].join("\n\n"),
+    why: "OpenCode subagents are always async with no background flag, models are sheet aliases and provider/model#variant refs, and the sheet supplies role models",
   },
   {
-    find: /`claude-opus-5-5-xhigh`/g,
-    replace: "`judgment-default`",
-    count: 8,
-    why: "OpenCode model IDs depend on the user's providers; the sheet maps judgment-default to one",
+    find: "3. Pick the runners from the `arena runners` line in the pstack model sheet, by default `claude-fable-5-2-high`, `claude-opus-5-5-high-fast`, and `gemini-4-neon-xhigh`. An `auto` or `inherit-parent` entry is the parent model, so omit `model` and spawn `generalPurpose`. If the Task tool rejects a slug, use the nearest valid slug of the same family or drop the seat, keep at least two runners, and say so. Families go by prefix, and the longest match wins: `claude-fable-*`, `claude-*`, and `gemini-*`, after dropping a leading `cursor-`. Any other slug's family is its text before the first hyphen. Spawn more for multiple design directions, and repeat one model when the work is generation-bound, not judgment-sensitive. Pick each subagent's reasoning level per the Subagents section of the **poteto-mode** skill.",
+    replace: "3. Pick the runners from the `arena runners` line in the pstack model sheet, by default `judgment-default` and `code-default`. An `auto` or `inherit-parent` entry is the parent model, so omit the `subagent` `model`. If the `subagent` tool rejects a model, use the nearest valid model of the same family that the `models` tool lists or drop the seat, keep at least two runners, and say so. Families go by the vendor segment of the model ID (`anthropic` in `vercel/anthropic/claude-opus-5.5`, or the provider ID when the model ID has no vendor segment). A family's default is whichever of `judgment-default` and `code-default` resolves to a model of that family. Spawn more for multiple design directions, and repeat one model when the work is generation-bound, not judgment-sensitive. Pick each subagent's reasoning level per the Subagents section of the **poteto-mode** skill.",
+    why: "arena defaults and families are the sheet's aliases and vendor segments, and the models tool lists valid refs",
   },
   {
-    find: "Families go by prefix: `claude-*`, and `grok-*` with `cursor-grok-*` and `composer-*`. A refused `composer-*` entry runs on `code-default`.",
-    replace: "Families go by the vendor segment of the model ID (`anthropic` in `vercel/anthropic/claude-opus-5.5`, or the provider ID when the model ID has no vendor segment). A family's default is whichever of `judgment-default` and `code-default` resolves to a model of that family.",
-    why: "OpenCode model IDs carry the vendor, not a Cursor slug prefix, and the defaults are the sheet's two aliases",
+    find: "Spawn all N subagents in one message with `run_in_background: true`, each with",
+    replace: "Spawn all N subagents in one message, each with",
+    why: "OpenCode subagent calls are always asynchronous and take no background flag",
   },
   {
-    find: "With the default pool, a Claude parent gets `code-default`. A parent from any other family gets `judgment-default` first. If the Task tool rejects an entry, use a valid slug of the same model at the closest level or speed from the error message, or move to the next entry when there is none.",
-    replace: "With the default pool, the judge runs on the first of `judgment-default` and `code-default` that resolves to another family. If the `subagent` tool rejects an entry, use the same model at the closest variant or speed that the `models` tool lists, or move to the next entry when there is none.",
-    why: "the default pool is the sheet's two aliases, which can resolve to any family, and OpenCode lists valid models through the models tool",
-  },
-  {
-    find: "If you do not know the parent's model, try the pool's real slugs in pool order",
-    replace: "If you do not know the parent's model, try the pool's entries other than `auto` and `inherit-parent` in pool order",
-    why: "OpenCode pool entries are model refs or the sheet's aliases, not slugs",
+    find: "After all Phase B candidates complete, spawn one readonly judge from the `arena cross-judge pool` line in the pstack model sheet, by default `claude-opus-5-5-high-fast`, `gemini-4-neon-xhigh`. The judge is never from the parent's vendor, and Fable counts as Claude for that check, so use the first entry from another vendor. An `auto` or `inherit-parent` entry is the parent model. If you do not know the parent's model, use the first real slug and say that the vendor check did not run. If the Task tool rejects a slug, use the nearest valid slug of the same family, then the next such entry, or skip the judge, and say so. While you read in Phase D, the judge scores each candidate, by path label, on each rubric criterion and recommends a base.",
+    replace: "After all Phase B candidates complete, spawn one read-only judge (`agent: \"explore\"`) from the `arena cross-judge pool` line in the pstack model sheet, by default `judgment-default`, `code-default`. The judge is never from the parent's family, as Phase A step 3 defines families, so use the first entry from another family. An `auto` or `inherit-parent` entry is the parent model, so it never judges. If you do not know the parent's model, use the first entry other than `auto` and `inherit-parent` and say that the family check did not run. If the `subagent` tool rejects a model, use the nearest valid model of the same family that the `models` tool lists, then the next such entry, or skip the judge, and say so. While you read in Phase D, the judge scores each candidate, by path label, on each rubric criterion and recommends a base.",
+    why: "the judge is OpenCode's read-only explore agent, cross-judge defaults are sheet aliases, and families come from vendor segments",
   },
   {
     find: /use the closest valid slug of the same family from its error message/g,
@@ -78,30 +77,38 @@ export const rules: Rule[] = [
     why: "OpenCode passes `provider/model#variant` refs, not slugs",
   },
   {
-    find: "**Match the model to the job.** Before each spawn, start from the role's line or default and pick the reasoning level and speed the job needs. The `/setup-pstack` budget sets each role's starting level, xhigh by default. Raise it one step, up to max, for the hardest or subtlest work. Lower it one step for judgment and two or more steps for routine work. Use fast mode only when the job is urgent, meaning CI or trunk is red or a person is blocked on the result right now. Otherwise use standard speed, the same slug without `-fast`. Verification is the exception and stays on the `swarm workers` model and speed (`code-default` by default). Change only the effort level and whether the slug is fast, and keep the family the role names, so a diverse panel stays diverse. If the family has no slug at that level and speed, use its nearest slug. A role on `auto` or `inherit-parent` stays on the parent model. If the Task tool rejects the adjusted slug, do not try another adjusted slug. Use the role's line or default and say so. If the Task tool rejects that too, continue with the calling skill's fallback. A slug counts as rejected once a Task error says that the model is not valid, or leaves the slug out of its list of valid slugs. Never pass a rejected slug, and skip any fallback whose slug is already rejected. When the calling skill has no fallback, use the closest valid slug of the role's family from the error's list of valid slugs, or omit `model` so the subagent runs on the parent model when the list has none. When the calling skill's fallback runs out of slugs without saying what to do next, omit `model` too. Say so in both cases.",
-    replace: "**Match the model to the job.** Before each spawn, start from the role's line or default and pick the reasoning level and speed the job needs. The reasoning level is the `#variant` suffix of the model ref (`vercel/anthropic/claude-opus-5.5#xhigh`), and the `models` tool lists each model's variants. The `/setup-pstack` budget sets each role's starting variant, xhigh by default. Raise it one step on the ladder `max` > `xhigh` > `high` > `medium` > `low`, up to the model's highest variant, for the hardest or subtlest work. Lower it one step for judgment and two or more steps for routine work. Use a fast model (an ID ending in `-fast`) only when the job is urgent, meaning CI or trunk is red or a person is blocked on the result right now. Otherwise use the standard model of the same family when the `models` tool lists one. Verification is the exception and stays on the `swarm workers` model and speed (`code-default` by default). Change only the variant and whether the model is fast, and keep the family the role names, so a diverse panel stays diverse. If the model has no variant at that level, use its nearest variant. A role on `auto` or `inherit-parent` stays on the parent model. If the `subagent` tool rejects the adjusted ref, do not try another adjusted ref. Use the role's line or default and say so. If the `subagent` tool rejects that too, continue with the calling skill's fallback. A ref counts as rejected once a `subagent` error says that the model is not valid. Never pass a rejected ref, and skip any fallback whose ref is already rejected. When the calling skill has no fallback, use the closest model of the role's family that the `models` tool lists, or omit `model` so the subagent runs on the parent model when it lists none. When the calling skill's fallback runs out of refs without saying what to do next, omit `model` too. Say so in both cases.",
-    why: "OpenCode encodes effort as a model variant and speed as a separate -fast model ID, and its subagent error points at the models tool instead of listing valid slugs",
+    find: /`claude-opus-5-5-xhigh-fast`/g,
+    replace: "`code-default`",
+    count: 5,
+    why: "the playbook role defaults are sheet aliases resolved per user",
+  },
+  {
+    find: /`claude-opus-5-5-high-fast`/g,
+    replace: "`code-default`",
+    count: 1,
+    why: "the swarm workers default is the sheet's code-default alias",
+  },
+  {
+    find: /`claude-opus-5-5-medium-fast`/g,
+    replace: "`code-default`",
+    count: 1,
+    why: "helper agents use the sheet's code-default alias",
   },
 
   // ── Subagents: Cursor Task tool → OpenCode subagent tool ──────────────────────────────────────────
   {
-    find: "**Defaults for every `Task` call.** `run_in_background: true` (a steer or resume of a running agent too, because a foreground call holds your turn while other reports wait), agent mode (readonly strips MCP), file pointers not inlined context,",
-    replace: "**Defaults for every `subagent` call.** `background: true` (a steer or resume of a running agent through its `sessionID` too, because a foreground call holds your turn while other reports wait), a full-tool agent such as `poteto-agent` or `general` (the read-only `explore` agent has no MCP tools), file pointers not inlined context,",
-    why: "OpenCode's subagent tool takes `background` and resumes by `sessionID`; read-only is the explore agent",
+    find: "- Starting any agent, whether a Task subagent or a Project worker → the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of this skill's folder. The operator's rules live in skills that only load from a slash command, so they reach another agent no other way. Keep the rest of the kickoff to the goal and the task, plus this file's absolute path for a `poteto-agent`.",
+    replace: "- Start every agent's kickoff with `Read <path>/worker.md before anything else.` Use the absolute `poteto-mode` directory from the runtime instructions. Include the goal and task, plus this file's absolute path for `poteto-agent`.",
+    why: "the coordinator supplies the absolute path to the bundled poteto-mode/worker.md in every worker kickoff",
   },
   {
-    find: "explicit model per role (configurable via `/setup-pstack`.",
-    replace: "explicit `model` per role, which the pstack model sheet counts as the user asking for that model (configurable via `/setup-pstack`.",
-    why: "OpenCode's subagent tool tells the model never to set `model` unless the user asks; the sheet is that ask",
+    find: "with `<path>` the absolute path of the folder that holds this file.",
+    replace: "with `<path>` the absolute path of the bundled `poteto-mode` skill's folder that holds this file.",
+    why: "worker.md names the bundled path its kickoff supplies",
   },
   {
-    find: "(omit Task `model`)",
-    replace: "(omit the `subagent` `model`)",
-    why: "tool rename",
-  },
-  {
-    find: "Every spawn is a Task subagent with `subagent_type: generalPurpose` and `readonly: true`.",
-    replace: "Every spawn is a `subagent` call with `agent: \"explore\"`, the read-only agent.",
+    find: "Spawn one Task subagent with `subagent_type: generalPurpose` and `readonly: true` that explores and explains in one pass.",
+    replace: "Call `subagent` once with `agent: \"explore\"` to explore and explain in one pass. Use the `how explainer` model from the pstack model sheet. Omit `model` for `inherit-parent` or `auto`.",
     why: "Cursor readonly generalPurpose is OpenCode's explore agent",
   },
   {
@@ -110,29 +117,9 @@ export const rules: Rule[] = [
     why: "adversaries write repros and run them in their own worktrees, so they need OpenCode's full-tool general agent",
   },
   {
-    find: "Every spawn is `generalPurpose` with `readonly: false` (agent mode). **Do not use readonly/Ask mode.** It strips MCP access,",
-    replace: "Every spawn uses `agent: \"general\"`. **Do not use the read-only `explore` agent.** It has no MCP access,",
-    why: "Cursor agent-mode generalPurpose is OpenCode's general agent",
-  },
-  {
-    find: "One message, three `Task` calls, `subagent_type: generalPurpose`, agent mode (`readonly: false`). Reviewers need MCP access to look up the tickets, chat threads, and observability traces the transcript references, and readonly strips MCPs.",
-    replace: "One message, three `subagent` calls, `agent: \"general\"`. Reviewers need MCP access to look up the tickets, chat threads, and observability traces the transcript references, and the read-only `explore` agent has no MCP tools.",
-    why: "Cursor agent-mode generalPurpose is OpenCode's general agent",
-  },
-  {
-    find: "One `Task` call, `subagent_type: generalPurpose`, `model` from the `reflect judgment, divergent, synthesizer` line (default `judgment-default`), agent mode (`readonly: false`). It spot-verifies citations through MCP, and readonly strips MCPs.",
-    replace: "One `subagent` call, `agent: \"general\"`, `model` from the `reflect judgment, divergent, synthesizer` line (default `judgment-default`). It spot-verifies citations through MCP, and the read-only `explore` agent has no MCP tools.",
-    why: "Cursor agent-mode generalPurpose is OpenCode's general agent",
-  },
-  {
     find: "Spawn all N workers in one message with `subagent_type: generalPurpose`, `environment: \"cloud\"`, `run_in_background: true`, and the step 3 model, left unset for `auto` or `inherit-parent`. Use `environment: \"local\"` only when the worker needs access to something on the user's computer.",
-    replace: "Spawn all N workers in one message with `agent: \"general\"`, `background: true`, and the step 3 model, left unset for `auto` or `inherit-parent`. Give each worker that edits files, builds, or runs the app its own git worktree: create it with the `worktree_create` tool, put its absolute path in the brief, and tell the worker to set `workdir` on every shell call and use absolute paths. Read-only workers share the current checkout.",
-    why: "OpenCode has no cloud subagents; a git worktree per worker gives the same isolation locally",
-  },
-  {
-    find: "Spawn one readonly judge subagent.",
-    replace: "Spawn one read-only judge subagent (`agent: \"explore\"`).",
-    why: "read-only is the explore agent",
+    replace: "Spawn all N workers in one message with `agent: \"general\"` and the step 3 model, left unset for `auto` or `inherit-parent`. OpenCode `subagent` calls are always asynchronous and have no background flag. Give each worker that edits files, builds, or runs the app its own git worktree: create it with the `worktree_create` tool, put its absolute path in the brief, and tell the worker to set `workdir` on every shell call and use absolute paths. Read-only workers share the current checkout.",
+    why: "OpenCode has no cloud subagents, subagent calls are always async with no background flag, and a git worktree per worker gives the same isolation locally",
   },
   {
     find: "Spawn `Task` with `subagent_type: \"comment-sicko\"`.",
@@ -147,29 +134,8 @@ export const rules: Rule[] = [
   {
     find: /`subagent_type: "([a-z-]+)"`/g,
     replace: "`agent: \"$1\"`",
-    count: 3,
+    count: 2,
     why: "parameter rename",
-  },
-  {
-    find: /`run_in_background: true`/g,
-    replace: "`background: true`",
-    why: "parameter rename",
-  },
-  {
-    find: "Stop at three levels: you, sub-coordinators, and workers.",
-    replace: "Stop at three levels: you, sub-coordinators, and workers. OpenCode nests that deep once `experimental.subagent_depth` is 3, which `/setup-pstack` sets.",
-    why: "OpenCode limits nesting to depth 1 unless experimental.subagent_depth is raised",
-  },
-  {
-    find: "Spawn workers with `Task`.",
-    replace: "Spawn workers with the `subagent` tool.",
-    why: "tool rename",
-  },
-  {
-    find: "A skill counts as used when the transcript shows a `Read` of its `SKILL.md` (under `.cursor/skills/`, `~/.cursor/skills/`, or `~/.cursor/plugins/`), a `Task` prompt naming its path, or a tool call (Shell, Grep, MCP, etc.) matching its documented commands.",
-    replace: "A skill counts as used when the transcript shows a `skill` tool call loading it, a `read` of its `SKILL.md` (under `.opencode/skills/`, `~/.config/opencode/skills/`, or the pstack plugin's `dist/skills/`), a `subagent` prompt naming its path, or a tool call (shell, grep, MCP, etc.) matching its documented commands.",
-    count: 3,
-    why: "OpenCode loads skills through the skill tool and from different directories",
   },
   {
     find: /the Task tool/g,
@@ -177,9 +143,9 @@ export const rules: Rule[] = [
     why: "tool rename",
   },
   {
-    find: /`Task` (calls?|prompt|response body)/g,
-    replace: "`subagent` $1",
-    why: "tool rename",
+    find: "Spawn one investigator subagent per source, in agent mode because readonly strips MCP access, and ask each",
+    replace: "Spawn one investigator subagent per source with `agent: \"general\"` (the read-only `explore` agent has no MCP access), and ask each",
+    why: "OpenCode's general agent has MCP tools; the read-only explore agent does not",
   },
 
   // ── Cloud agents → local subagents in their own worktree ──────────────────────────────────────────
@@ -194,34 +160,9 @@ export const rules: Rule[] = [
     why: "OpenCode has no cloud agents",
   },
   {
-    find: "Each live lane runs on its own cloud VM at the PR head.",
-    replace: "Each live lane runs in its own git worktree at the PR head.",
-    why: "OpenCode has no cloud VMs",
-  },
-  {
-    find: "Run workers on a new cloud VM (`environment: \"cloud\"`) unless the work needs this machine: a `control-ui` or `control-cli` runtime check (from `cursor-team-kit`), local transcripts, a simulator, or auth that exists only here.",
-    replace: "Give each worker that edits files, builds, or runs the app its own git worktree from the `worktree_create` tool, never your checkout. Put the worktree's absolute path in its kickoff, and tell it to set `workdir` on every shell call and use absolute paths.",
-    why: "OpenCode subagents all run on this machine; worktrees replace cloud VMs",
-  },
-  {
-    find: "- **Fork when new work needs a worker's built state,** such as its checkout, uncommitted changes, or a running process.",
-    replace: "- **Hand a worker's worktree to a fresh worker when new work needs its built state,** such as its checkout, uncommitted changes, or a running process. Paste the first worker's report into the new kickoff, and keep one writer in a worktree at a time.",
-    why: "OpenCode's subagent tool cannot fork an agent; the built state lives in the worker's local worktree",
-  },
-  {
-    find: "Keep the program's state in the Project tracker (`notes.md`) and the Project store.",
-    replace: "Keep the program's state in `orchestrate/<program-slug>/` in the pstack store (path in the system prompt), with a `notes.md` tracker there.",
-    why: "OpenCode has no Projects; the plugin names a per-project pstack store",
-  },
-  {
     find: "Assume the VM dies.",
     replace: "Assume the agent dies.",
     why: "OpenCode subagents run locally; the session or machine is what dies",
-  },
-  {
-    find: "- [ ] Record a 30 to 60 second video of the change on a lane VM.",
-    replace: "- [ ] Record a 30 to 60 second video of the change from a lane worktree.",
-    why: "OpenCode lanes run in local worktrees",
   },
   {
     find: /(?:current|root) agent's store \(path in the system prompt\)/g,
@@ -231,11 +172,6 @@ export const rules: Rule[] = [
   {
     find: "a cloud-agent URL, or a pushed branch.",
     replace: "another OpenCode session ID, or a pushed branch.",
-    why: "OpenCode has no cloud-agent URLs",
-  },
-  {
-    find: "from a transcript, cloud-agent URL, or pushed branch.",
-    replace: "from a transcript, another OpenCode session ID, or a pushed branch.",
     why: "OpenCode has no cloud-agent URLs",
   },
   {
@@ -263,28 +199,7 @@ export const rules: Rule[] = [
     replace: "an isolated worktree,",
     why: "OpenCode has no cloud agents",
   },
-  {
-    find: "write the file under the agent store's `docs/`.",
-    replace: "write the file under `docs/` in the pstack store (path in the system prompt).",
-    why: "Cursor names a per-agent store; the plugin names a per-project pstack store",
-  },
-
   // ── Transcripts: agent-transcripts/ → the plugin's `transcripts` tool ─────────────────────────────
-  {
-    find: "Before fanning out, find this conversation's transcript in the `agent-transcripts/` directory the system prompt names. Do not glob across `~/.cursor/projects/*/`. That crosses workspace boundaries and reads private chats from unrelated projects.",
-    replace: "Before fanning out, call the `transcripts` tool. It exports this project's OpenCode sessions as JSONL into a transcripts directory and returns that path and this session's ID. Do not export or read other projects' sessions. That crosses workspace boundaries and reads private chats from unrelated projects.",
-    why: "OpenCode keeps sessions in a database; the plugin exports them in Cursor's JSONL layout",
-  },
-  {
-    find: "ls -t <agent-transcripts>/*.jsonl <agent-transcripts>/*/*.jsonl <agent-transcripts>/*/subagents/*.jsonl 2>/dev/null | head -10",
-    replace: "ls -t <transcripts>/*/*.jsonl <transcripts>/*/subagents/*.jsonl 2>/dev/null | head -10",
-    why: "the export writes the nested and subagent layouts only",
-  },
-  {
-    find: "That covers the legacy flat (`<id>.jsonl`), current nested (`<id>/<id>.jsonl`), and subagent (`<parent>/subagents/<child>.jsonl`) layouts. For each candidate, read the first JSONL line. Take the file whose `message.content[0].text` contains the conversation's opening user prompt.",
-    replace: "That covers the session (`<id>/<id>.jsonl`) and subagent (`<parent>/subagents/<child>.jsonl`) layouts. This session's file is `<transcripts>/<session ID>/<session ID>.jsonl`. To confirm a candidate, read its first JSONL line and check that `message.content[0].text` contains the conversation's opening user prompt.",
-    why: "the tool names the current session directly",
-  },
   {
     find: /under the active workspace's `agent-transcripts\/` directory \(the system prompt names (?:the|this) path\)/g,
     replace: "in the transcripts directory the `transcripts` tool returns",
@@ -309,16 +224,11 @@ export const rules: Rule[] = [
   {
     find: /(?:Do not|Don't) glob across `~\/\.cursor\/projects\/\*\/`/g,
     replace: "Do not export or read other projects' sessions",
-    count: 2,
+    count: 3,
     why: "the cross-project hazard is the transcripts tool's `scope: \"all\"`",
   },
 
   // ── Questions and todos ───────────────────────────────────────────────────────────────────────────
-  {
-    find: "About to `AskQuestion` on a",
-    replace: "About to use the `question` tool on a",
-    why: "tool rename; the bare-name rule below would drop the verb",
-  },
   {
     find: /`AskQuestion` tool/g,
     replace: "`question` tool",
@@ -330,8 +240,8 @@ export const rules: Rule[] = [
     why: "tool rename",
   },
   {
-    find: "Open a todolist whose first items are the matched playbook's steps",
-    replace: "Open a todo list with the `todo` tool whose first items are the matched playbook's steps",
+    find: "Copy its steps into the todolist tool first.",
+    replace: "Copy its steps into the `todo` tool first.",
     why: "OpenCode V2 has no built-in todo tool; the plugin adds one",
   },
   {
@@ -357,7 +267,7 @@ export const rules: Rule[] = [
   {
     find: /the \*\*create-skill\*\* skill \(Cursor's built-in for authoring SKILL\.md files\)/g,
     replace: "the **create-skill** skill (bundled with pstack for OpenCode)",
-    count: 2,
+    count: 1,
     why: "the port ships an OpenCode-native create-skill",
   },
   {
@@ -371,13 +281,13 @@ export const rules: Rule[] = [
   {
     find: "the `deslop` skill from the `cursor-team-kit` plugin (`/deslop`)",
     replace: "the `deslop` skill (`/deslop`)",
-    count: 2,
+    count: 1,
     why: "the port bundles deslop",
   },
   {
-    find: "`cursor-team-kit` publishes `control-cli` (CLIs and TUIs) and `control-ui` (browser / Electron / web UIs).",
-    replace: "pstack bundles `control-cli` (CLIs and TUIs) and `control-ui` (browser / Electron / web UIs).",
-    why: "the port bundles the control skills",
+    find: " from the `cursor-team-kit` plugin",
+    replace: "",
+    why: "the port bundles these skills",
   },
   {
     find: / (?:\(from `cursor-team-kit`\)|from `cursor-team-kit`)/g,
@@ -402,27 +312,18 @@ export const rules: Rule[] = [
     replace: ".opencode/skills/",
     why: "OpenCode's project skill directory",
   },
+  {
+    find: "`.cursor/rules/**`, `.opencode/skills/**`",
+    replace: "`.opencode/skills/**`",
+    count: 2,
+    why: "OpenCode keeps project skills under .opencode/skills; .cursor/rules is Cursor-only",
+  },
 
   // ── Cursor product features with OpenCode equivalents ─────────────────────────────────────────────
   {
-    find: ", not Cursor's built-in babysit skill, whose description matches the same words.",
+    find: ", not Cursor's built-in babysit skill.",
     replace: ".",
     why: "OpenCode has no competing babysit skill",
-  },
-  {
-    find: "This playbook replaces Cursor's built-in babysit skill for these requests, so do not route there even though its description matches the same words. ",
-    replace: "",
-    why: "OpenCode has no competing babysit skill",
-  },
-  {
-    find: "on an explicit pause, going offline, a Cursor restart, or imminent context compaction.",
-    replace: "on an explicit pause, going offline, an OpenCode restart, or imminent context compaction.",
-    why: "product rename",
-  },
-  {
-    find: "Before spawning investigators, list the available MCPs from the Cursor environment. Use the available-tools map when present. Otherwise inspect the `mcps/` directory Cursor exposes for enabled MCP servers.",
-    replace: "Before spawning investigators, list the available MCP servers in this OpenCode session. Use the tool list and Code Mode catalog in the system prompt, where MCP tools appear under their server's name. Otherwise run `opencode mcp list`.",
-    why: "OpenCode exposes MCP tools in the tool list and through `opencode mcp list`",
   },
   {
     find: "since a hand-typed `myrepo-worktrees/x` misses one that lives at `.cursor/worktrees/myrepo/x`",
@@ -472,7 +373,7 @@ export const rules: Rule[] = [
     why: "the port's public copy lives in this repository under dist/",
   },
   {
-    find: "pstack is built for Cursor, and it also installs in Claude Code with `/plugin marketplace add cursor/plugins`, then `/plugin install pstack@cursor-plugins`. There, each command takes a `pstack:` prefix, such as `/pstack:poteto-mode`. The [Claude Code adapter](../../docs/harness/claude-code.md) maps the Cursor names, and a step that needs a Cursor-only feature, such as Bugbot or Automations, is skipped with a one-line note.\n\nOther tools can read the skills, because they use the Agent Skills format. But most workflow skills, including `/poteto-mode`, `/how`, `/why`, and `/teach`, spawn Cursor subagents with per-role models, and Custom Modes and `/loop` are Cursor features, so those parts may not work there.",
+    find: "pstack is built for Cursor, and it also installs in Claude Code with `/plugin marketplace add cursor/plugins`, then `/plugin install pstack@cursor-plugins`. There, each command takes a `pstack:` prefix, such as `/pstack:poteto-mode`. The [Claude Code adapter](../../docs/harness/claude-code.md) maps the Cursor names, and a step that needs a Cursor-only feature, such as Bugbot or Automations, is skipped with a one-line note.\n\nOther tools can read the skills, because they use the Agent Skills format. But most workflow skills, including `/poteto-mode`, `/how`, and `/teach`, spawn Cursor subagents, some with per-role models, and Custom Modes and `/loop` are Cursor features, so those parts may not work there.",
     replace: "This is pstack's OpenCode port. Its plugin supplies what the workflow skills need from the host: the `poteto-agent` and `comment-sicko` subagents, the Poteto agent for an always-on mode, the `todo`, `loop`, and `transcripts` tools, the `/loop` command, a slash command per skill, and the model sheet that `/setup-pstack` writes.",
     why: "the port supplies the host features upstream gets from Cursor, and it does not ship the Claude Code adapter",
   },

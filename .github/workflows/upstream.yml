@@ -17,10 +17,10 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run sync:latest
-      - id: build
-        name: build (a failing rule means upstream changed text the port rewrites)
-        run: bun run dist 2>&1 | tee build.log
-        continue-on-error: true
+      - name: build (a failing rule means upstream changed text the port rewrites)
+        run: bun run dist
+      - run: bun run typecheck
+      - run: bun test
       - uses: peter-evans/create-pull-request@v7
         with:
           branch: upstream-sync
@@ -28,7 +28,6 @@ jobs:
           commit-message: "chore: sync upstream pstack"
           body: |
             Moves the upstream pin in `upstream.json` and re-vendors `vendor/`.
-            Build outcome: `${{ steps.build.outcome }}`. When it failed, update `port/rules.ts`, `port/overrides/` and its pins in `port/overrides.json`, or `port/lint.ts` on this branch until `bun run dist` passes.
           add-paths: |
             upstream.json
             vendor

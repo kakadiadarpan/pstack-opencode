@@ -1,23 +1,27 @@
-import { afterAll, beforeAll, expect, test } from "bun:test"
+import { afterEach, beforeEach, expect, test } from "bun:test"
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { renderSheet } from "../src/sheet.ts"
 
 let home: string
 let project: string
-let renderSheet: (dir: string | undefined) => string
+const configHome = process.env.XDG_CONFIG_HOME
 
-beforeAll(async () => {
+beforeEach(async () => {
   home = await mkdtemp(join(tmpdir(), "pstack-sheet-"))
   project = join(home, "project")
   process.env.XDG_CONFIG_HOME = join(home, "config")
-  ;({ renderSheet } = await import("../src/sheet.ts"))
 })
 
-afterAll(() => rm(home, { recursive: true, force: true }))
+afterEach(async () => {
+  if (configHome === undefined) delete process.env.XDG_CONFIG_HOME
+  else process.env.XDG_CONFIG_HOME = configHome
+  await rm(home, { recursive: true, force: true })
+})
 
 test("without a sheet every role inherits the parent model", () => {
-  expect(renderSheet(project)).toContain("inherit-parent")
+  expect(renderSheet(project)).toContain("No pstack model sheet")
 })
 
 test("roles resolve through the aliases and project lines win", async () => {
@@ -31,7 +35,8 @@ test("roles resolve through the aliases and project lines win", async () => {
 
   const sheet = renderSheet(project)
   expect(sheet).toContain("# budget: large (xhigh)")
-  expect(sheet).toContain("how explorer: code-default (= p/code#xhigh)")
+  expect(sheet).toContain("feature, refactoring: code-default (= p/code#xhigh)")
+  expect(sheet).toContain("how explainer: judgment-default (= p/judge#xhigh)")
   expect(sheet).toContain("arena runners: judgment-default, code-default (= p/judge#xhigh, p/code#xhigh)")
   expect(sheet).toContain("swarm workers: inherit-parent")
   expect(sheet).toContain("bug-fix: p/other#high")
