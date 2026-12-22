@@ -1,7 +1,7 @@
 {
   "remote": "https://github.com/cursor/plugins",
   "ref": "main",
-  "sha": "7ec19946f5c1ff5b82155f0b52f60f3c57781abe",
+  "sha": "559923e0c8236ab1ca43d0ccf56a634248053548",
   "components": [
     {
       "name": "pstack",
